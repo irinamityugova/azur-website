@@ -1,0 +1,40 @@
+name: Update YouTube Shorts
+on:
+  schedule:
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch latest Shorts
+        env:
+          CHANNEL_ID: UCxxxxxxxxxxxxxxxxxxxxxx   # <- your channel ID
+        run: |
+          python3 - <<'EOF'
+          import os, json, urllib.request
+          import xml.etree.ElementTree as ET
+          cid = os.environ["CHANNEL_ID"]
+          # "UUSH" + ID without "UC" is the channel's Shorts-only playlist
+          url = "https://www.youtube.com/feeds/videos.xml?playlist_id=UUSH" + cid[2:]
+          ns = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
+          root = ET.fromstring(urllib.request.urlopen(url, timeout=30).read())
+          out = [{"id": e.find("yt:videoId", ns).text,
+                  "title": e.find("a:title", ns).text,
+                  "published": e.find("a:published", ns).text}
+                 for e in root.findall("a:entry", ns)[:6]]
+          os.makedirs("public/data", exist_ok=True)
+          json.dump(out, open("public/data/shorts.json", "w"), indent=2)
+          EOF
+      - name: Commit if changed
+        run: |
+          git config user.name "azur-bot"
+          git config user.email "info@azur-agency.org"
+          git add public/data/shorts.json
+          if ! git diff --staged --quiet; then
+            git commit -m "Update latest Shorts"
+            git push
+          fi
