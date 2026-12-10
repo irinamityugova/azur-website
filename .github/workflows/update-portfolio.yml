@@ -1,0 +1,26 @@
+name: Update Portfolio
+on:
+  schedule:
+    - cron: "0 14 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build portfolio from sheet
+        run: python3 scripts/update_portfolio.py
+        env:
+          PORTFOLIO_CSV_URL: ${{ secrets.PORTFOLIO_CSV_URL }}
+      - name: Commit if changed
+        run: |
+          git config user.name "azur-bot"
+          git config user.email "info@azur-agency.org"
+          git add public/portfolio.html public/assets/img/portfolio
+          if ! git diff --staged --quiet; then
+            git commit -m "Update portfolio from completed projects"
+            git pull --rebase
+            git push
+          fi
