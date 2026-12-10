@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch latest Shorts
         env:
-          CHANNEL_ID: UCxxxxxxxxxxxxxxxxxxxxxx   # <- your channel ID
+          CHANNEL_ID: UCgzeNFA0o4BVb8yfVJTqc9g   # <- your channel ID
         run: |
           python3 - <<'EOF'
           import os, json, urllib.request
